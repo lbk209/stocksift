@@ -23,6 +23,16 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from .indicators import (
+    atr as calculate_atr,
+    bollinger as calculate_bollinger,
+    disparity as calculate_disparity,
+    ichimoku_components,
+    mfi as calculate_mfi,
+    rsi as calculate_rsi,
+    sma,
+)
+
 
 __all__ = [
     "plot_price_chart",
@@ -248,7 +258,7 @@ def plot_price_chart(
     if "ma" in indicators:
         state = _visibility("ma", visible)
         for window in ma_windows:
-            values = data["close"].rolling(window).mean()
+            values = sma(data["close"], window=window)
             values = values.loc[view.index]
             fig.add_trace(
                 go.Scatter(
@@ -268,7 +278,7 @@ def plot_price_chart(
 
     if "bb" in indicators:
         state = _visibility("bb", visible)
-        bb = _bollinger(
+        bb = calculate_bollinger(
             data["close"],
             window=bb_window,
             n_std=float(bb_std),
@@ -436,7 +446,7 @@ def plot_price_chart(
 
     if has_rsi:
         state = _visibility("rsi", visible)
-        rsi = _rsi(data["close"], window=rsi_window)
+        rsi = calculate_rsi(data["close"], window=rsi_window)
         rsi = rsi.loc[view.index]
 
         _add_threshold_fill(
@@ -507,7 +517,7 @@ def plot_price_chart(
 
     if has_mfi:
         state = _visibility("mfi", visible)
-        mfi = _mfi(data, window=mfi_window)
+        mfi = calculate_mfi(data, window=mfi_window)
         mfi = mfi.loc[view.index]
 
         _add_threshold_fill(
@@ -578,7 +588,7 @@ def plot_price_chart(
 
     if has_disparity:
         state = _visibility("disparity", visible)
-        disparity = _disparity(
+        disparity = calculate_disparity(
             data["close"],
             windows=disparity_windows,
         ).loc[view.index]
@@ -628,7 +638,7 @@ def plot_price_chart(
 
     if has_atr:
         state = _visibility("atr", visible)
-        atr = _atr(data, window=atr_window)
+        atr = calculate_atr(data, window=atr_window)
         atr = atr / data["close"] * 100
         atr = atr.loc[view.index]
 
@@ -1441,115 +1451,6 @@ def _close_matrix(
     return data
 
 
-def _bollinger(
-    close: pd.Series,
-    *,
-    window: int,
-    n_std: float,
-) -> pd.DataFrame:
-    middle = close.rolling(window).mean()
-    std = close.rolling(window).std()
-    return pd.DataFrame(
-        {
-            "upper": middle + n_std * std,
-            "lower": middle - n_std * std,
-        }
-    )
-
-
-
-def _disparity(
-    close: pd.Series,
-    *,
-    windows: Sequence[int],
-) -> pd.DataFrame:
-    return pd.DataFrame(
-        {
-            window: close / close.rolling(window).mean() * 100
-            for window in windows
-        }
-    )
-
-
-def _rsi(close: pd.Series, *, window: int) -> pd.Series:
-    delta = close.diff()
-    gain = delta.clip(lower=0)
-    loss = -delta.clip(upper=0)
-
-    avg_gain = gain.ewm(
-        alpha=1 / window,
-        adjust=False,
-        min_periods=window,
-    ).mean()
-    avg_loss = loss.ewm(
-        alpha=1 / window,
-        adjust=False,
-        min_periods=window,
-    ).mean()
-
-    rs = avg_gain / avg_loss
-    rsi = 100 - 100 / (1 + rs)
-    rsi = rsi.mask((avg_loss == 0) & (avg_gain > 0), 100.0)
-    return rsi.mask((avg_loss == 0) & (avg_gain == 0), 50.0)
-
-
-
-def _atr(
-    data: pd.DataFrame,
-    *,
-    window: int,
-) -> pd.Series:
-    high = data["high"]
-    low = data["low"]
-    close = data["close"]
-    prev_close = close.shift(1)
-
-    true_range = pd.concat(
-        [
-            high - low,
-            (high - prev_close).abs(),
-            (low - prev_close).abs(),
-        ],
-        axis=1,
-    ).max(axis=1)
-
-    return true_range.ewm(
-        alpha=1 / window,
-        adjust=False,
-        min_periods=window,
-    ).mean()
-
-
-def _mfi(
-    data: pd.DataFrame,
-    *,
-    window: int,
-) -> pd.Series:
-    typical = (
-        data["high"]
-        + data["low"]
-        + data["close"]
-    ) / 3
-    raw_flow = typical * data["volume"]
-
-    direction = typical.diff()
-    positive = raw_flow.where(direction > 0, 0.0)
-    negative = raw_flow.where(direction < 0, 0.0)
-
-    positive_sum = positive.rolling(window).sum()
-    negative_sum = negative.rolling(window).sum()
-
-    ratio = positive_sum / negative_sum
-    mfi = 100 - 100 / (1 + ratio)
-    mfi = mfi.mask(
-        (negative_sum == 0) & (positive_sum > 0),
-        100.0,
-    )
-    return mfi.mask(
-        (negative_sum == 0) & (positive_sum == 0),
-        50.0,
-    )
-
 def _ichimoku(
     data: pd.DataFrame,
     *,
@@ -1557,24 +1458,8 @@ def _ichimoku(
     displacement: int,
     freq: str,
 ) -> pd.DataFrame:
-    tenkan_n, kijun_n, senkou_b_n = windows
-    high, low, close = data["high"], data["low"], data["close"]
-
-    tenkan = (
-        high.rolling(tenkan_n).max()
-        + low.rolling(tenkan_n).min()
-    ) / 2
-    kijun = (
-        high.rolling(kijun_n).max()
-        + low.rolling(kijun_n).min()
-    ) / 2
-
-    senkou_a = (tenkan + kijun) / 2
-    senkou_b = (
-        high.rolling(senkou_b_n).max()
-        + low.rolling(senkou_b_n).min()
-    ) / 2
-
+    """Align the components for charting, including the lagging close."""
+    components = ichimoku_components(data, windows=windows)
     if freq == "D":
         future_index = pd.bdate_range(
             start=data.index[-1] + pd.offsets.BDay(1),
@@ -1590,17 +1475,17 @@ def _ichimoku(
     full_index = data.index.append(future_index)
     result = pd.DataFrame(index=full_index)
 
-    result["tenkan"] = tenkan
-    result["kijun"] = kijun
+    result["tenkan"] = components["tenkan"]
+    result["kijun"] = components["kijun"]
     result["senkou_a"] = pd.Series(
-        senkou_a.to_numpy(),
+        components["senkou_a"].to_numpy(),
         index=full_index[displacement:],
     )
     result["senkou_b"] = pd.Series(
-        senkou_b.to_numpy(),
+        components["senkou_b"].to_numpy(),
         index=full_index[displacement:],
     )
-    result["chikou"] = close.shift(-displacement)
+    result["chikou"] = data["close"].shift(-displacement)
 
     return result
 
