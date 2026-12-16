@@ -35,6 +35,15 @@ established on current or earlier weeks. Follow an earlier cohort by joining
 later `episodes` on both `ticker` and `setup_date`. Each table is a raw DataFrame
 that can be styled or exported by the caller.
 
+Use `stage_label` and `end_stage_label` for display in stocks and episodes.
+Step and Condition tables include `step_label` and `outcome_label`.
+Condition and diagnosis rows also include `condition_label` and `role_label`.
+Diagnosis adds `step_outcome_label` for the aggregate Step outcome alongside
+the individual Condition's `outcome_label`. Use `result.profile_label`,
+`result.intent_label`, and `result.through_label` in captions and summaries.
+Continue to pass identifiers such as `stage="awaiting_trigger"` or
+`step="setup"` to the API and use their raw columns for joins and grouping.
+
 ## Change parameters or labels
 
 ```python

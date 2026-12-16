@@ -142,6 +142,8 @@ class UptrendPullbackTest(unittest.TestCase):
         trigger = run.diagnose(result, step="trigger").iloc[0]
         self.assertEqual((trigger.role, trigger.outcome, trigger.step_outcome),
                          ("supporting", "pass", "not_evaluated"))
+        self.assertEqual((trigger.role_label, trigger.outcome_label, trigger.step_outcome_label),
+                         ("Supporting", "Pass", "Not Evaluated"))
         excluded = run.diagnose(result, step="invalidation").query("role == 'disabled'").iloc[0]
         self.assertEqual(excluded.outcome, "not_evaluated")
         self.assertTrue(pd.isna(excluded.value))
@@ -196,6 +198,75 @@ class UptrendPullbackTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown Step"):
             run.evaluate(through="other_step")
 
+    def test_default_labels_are_available_in_evaluation_and_diagnosis(self):
+        run = self.assessment([119, 110])
+        result = self.at(run, 1)
+        self.assertEqual((result.profile_label, result.intent_label, result.through_label),
+                         ("Uptrend Pullback MA", "Buy", "Invalidation"))
+        for table in (result.stocks, result.episodes):
+            self.assertEqual(table.loc[0, "stage_label"], "Invalidated")
+            self.assertEqual(table.loc[0, "end_stage_label"], "Invalidated")
+        step = result.steps.set_index("step").loc["invalidation"]
+        self.assertEqual((step.step_label, step.outcome_label), ("Invalidation", "Pass"))
+        condition = result.conditions.set_index("condition").loc["trend_break"]
+        self.assertEqual(condition.condition_label, "Close at or below invalidation distance")
+        self.assertEqual((condition.step_label, condition.role_label, condition.outcome_label),
+                         ("Invalidation", "Required", "Pass"))
+        evidence = run.diagnose(result, step="invalidation", outcome="pass").set_index("condition")
+        trend = evidence.loc["trend_deterioration"]
+        self.assertEqual((trend.step_outcome, trend.outcome), ("pass", "fail"))
+        self.assertEqual((trend.step_outcome_label, trend.outcome_label), ("Pass", "Fail"))
+
+    def test_custom_yaml_labels_change_display_only(self):
+        run = self.assessment([119], extra={"2": [70] * 31})
+        original = self.at(run, 0)
+        path = self.root / "labels.yaml"
+        path.write_text(yaml.safe_dump({"labels": {
+            "profile": "Weekly Pullback Review",
+            "intents": {"buy": "Entry watchlist"},
+            "stages": {
+                "awaiting_trigger": "Waiting for Recovery", "inactive": "Waiting for Recovery",
+            },
+            "steps": {"setup": "Pullback Check", "invalidation": "Review Exit"},
+            "conditions": {"pullback_drawdown": "Recent Peak Decline"},
+            "roles": {"required": "Mandatory"},
+            "outcomes": {"pass": "Matches"},
+        }}), encoding="utf-8")
+        custom = self.at(run, 0, profile=path)
+        self.assertEqual(custom.config["id"], original.config["id"])
+        self.assertEqual(custom.config["intent"], "buy")
+        self.assertEqual((custom.profile_label, custom.intent_label, custom.through_label),
+                         ("Weekly Pullback Review", "Entry watchlist", "Review Exit"))
+
+        for table_name in ("stocks", "steps", "conditions", "episodes", "features"):
+            with self.subTest(table=table_name):
+                before = getattr(original, table_name)
+                after = getattr(custom, table_name)
+                raw = [column for column in before if not column.endswith("_label")]
+                pd.testing.assert_frame_equal(before[raw], after[raw])
+
+        selected = run.select(custom, stage="awaiting_trigger")
+        self.assertEqual(selected["ticker"].tolist(), ["000001"])
+        self.assertEqual(selected["ticker"].tolist(),
+                         run.select(original, stage="awaiting_trigger")["ticker"].tolist())
+        self.assertEqual(selected.iloc[0].stage_label, "Waiting for Recovery")
+        self.assertEqual(custom.episodes.iloc[0].stage_label, "Waiting for Recovery")
+        self.assertEqual(original.stocks.iloc[0].stage_label, "Awaiting Trigger")
+        setup = custom.steps.set_index(["ticker", "step"]).loc[("000001", "setup")]
+        self.assertEqual((setup.step_label, setup.outcome_label), ("Pullback Check", "Matches"))
+        self.assertEqual(run.select(custom, step="setup")["ticker"].tolist(),
+                         run.select(original, step="setup")["ticker"].tolist())
+        evidence = run.diagnose(custom, step="setup", outcome="pass").set_index("condition")
+        before = run.diagnose(original, step="setup", outcome="pass").set_index("condition")
+        raw = [column for column in before if not column.endswith("_label")]
+        pd.testing.assert_frame_equal(before[raw], evidence[raw])
+        drawdown = evidence.loc["pullback_drawdown"]
+        self.assertEqual(
+            (drawdown.step_label, drawdown.condition_label, drawdown.role_label,
+             drawdown.step_outcome_label, drawdown.outcome_label),
+            ("Pullback Check", "Recent Peak Decline", "Mandatory", "Matches", "Matches"),
+        )
+
     def test_missing_evidence_and_empty_results(self):
         run = self.assessment([119, None, 135], extra={"2": [70] * 33})
         missing = self.at(run, 1)
@@ -210,7 +281,9 @@ class UptrendPullbackTest(unittest.TestCase):
         self.assertTrue(run.select(short, stage="triggered").empty)
         before = run.evaluate(as_of="2020-01-01")
         self.assertTrue(run.select(before, stage="triggered").empty)
-        self.assertTrue(run.diagnose(before, step="setup", outcome="fail").empty)
+        diagnosis = run.diagnose(before, step="setup", outcome="fail")
+        self.assertTrue(diagnosis.empty)
+        self.assertIn("step_outcome_label", diagnosis.columns)
 
     def test_point_in_time_evaluation_matches_after_future_append(self):
         run = self.assessment([119, 135])

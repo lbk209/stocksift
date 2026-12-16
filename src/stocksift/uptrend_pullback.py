@@ -29,6 +29,18 @@ class TechnicalEvaluation:
     episodes: pd.DataFrame
     features: pd.DataFrame
 
+    @property
+    def profile_label(self) -> str:
+        return self.config["labels"]["profile"]
+
+    @property
+    def intent_label(self) -> str:
+        return self.config["labels"]["intents"][self.config["intent"]]
+
+    @property
+    def through_label(self) -> str:
+        return self.config["labels"]["steps"][self.through]
+
 
 @dataclass(frozen=True)
 class _Condition:
@@ -287,7 +299,6 @@ def evaluate_pullback(
                         for episode in all_episodes)
 
     stock_table = pd.DataFrame(stocks, columns=_STOCK_COLUMNS)
-    stock_table["stage_label"] = stock_table["stage"].map(config["labels"]["stages"])
     for column in ("current_setup_match", "valid_setup_episode", "trigger_event"):
         stock_table[column] = stock_table[column].astype("boolean")
     episode_table = pd.DataFrame(episodes, columns=["ticker", "stage", *_EPISODE_COLUMNS])
@@ -302,8 +313,19 @@ def evaluate_pullback(
         episode_table[column] = pd.to_datetime(episode_table[column])
     stock_table["data_date"] = pd.to_datetime(stock_table["data_date"])
 
+    step_table = pd.DataFrame(steps, columns=["ticker", "step", "eligible", "outcome"])
+    condition_table = pd.DataFrame(conditions, columns=_CONDITION_COLUMNS)
+    labels = config["labels"]
+    for table in (stock_table, episode_table):
+        table["stage_label"] = table["stage"].map(labels["stages"])
+        table["end_stage_label"] = table["end_stage"].map(labels["stages"])
+    for table in (step_table, condition_table):
+        table["step_label"] = table["step"].map(labels["steps"])
+        table["outcome_label"] = table["outcome"].map(labels["outcomes"])
+    condition_table["condition_label"] = condition_table["condition"].map(labels["conditions"])
+    condition_table["role_label"] = condition_table["role"].map(labels["roles"])
+
     return TechnicalEvaluation(
         history.requested_as_of, history.effective_data_date, history.week_end, through, config,
-        stock_table, pd.DataFrame(steps, columns=["ticker", "step", "eligible", "outcome"]),
-        pd.DataFrame(conditions, columns=_CONDITION_COLUMNS), episode_table, history.values,
+        stock_table, step_table, condition_table, episode_table, history.values,
     )

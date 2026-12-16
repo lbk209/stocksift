@@ -212,6 +212,11 @@ class TechnicalAssessment:
         if outcome is not None:
             population = population.loc[population["outcome"].eq(outcome)]
         conditions = result.conditions.loc[result.conditions["step"].eq(step)]
-        return population.rename(columns={"outcome": "step_outcome"}).merge(
-            conditions, on=["ticker", "step"], how="inner"
+        step_outcomes = population[["ticker", "step", "eligible", "outcome"]]
+        diagnosis = step_outcomes.rename(columns={"outcome": "step_outcome"}).merge(
+            conditions, on=["ticker", "step"], how="inner",
         )
+        diagnosis["step_outcome_label"] = diagnosis["step_outcome"].map(
+            result.config["labels"]["outcomes"]
+        )
+        return diagnosis
