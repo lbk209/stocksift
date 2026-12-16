@@ -1,0 +1,71 @@
+id: uptrend_pullback_ma
+context: weekly_ma_uptrend
+intent: buy
+contexts:
+  weekly_ma_uptrend: [trend_slope, trend_consistency]
+
+parameters:
+  trend_period: 20
+  recovery_period: 5
+  slope_lookback: 4
+  rising_lookback: 4
+  drawdown_lookback: 8
+  min_slope: 0.01
+  min_rising_ratio: 0.75
+  min_drawdown: 0.05
+  max_drawdown: 0.15
+  min_distance: -0.02
+  max_distance: 0.03
+  setup_validity_weeks: 4
+  confirmation_weeks: 2
+  invalidation_slope: 0.0
+  invalidation_distance: -0.05
+  reporting_weeks: 4
+
+roles:
+  trend_slope: required
+  trend_consistency: required
+  pullback_drawdown: required
+  trend_proximity: required
+  recovery_crossover: required
+  recovery_persistence: required
+  trend_deterioration: required
+  trend_break: required
+
+labels:
+  profile: Uptrend Pullback MA
+  steps:
+    context: Context
+    setup: Setup
+    trigger: Trigger
+    confirmation: Confirmation
+    invalidation: Invalidation
+  stages:
+    inactive: Inactive
+    awaiting_trigger: Awaiting Trigger
+    triggered: Triggered
+    confirmed: Confirmed
+    invalidated: Invalidated
+    expired: Expired
+  roles:
+    required: Required
+    supporting: Supporting
+    disabled: Disabled
+  outcomes:
+    pass: Pass
+    fail: Fail
+    unknown: Unknown
+    not_evaluated: Not Evaluated
+  intents:
+    buy: Buy
+    sell: Sell
+    neutral: Neutral
+  conditions:
+    trend_slope: Trend MA rate of change
+    trend_consistency: Trend MA rising ratio
+    pullback_drawdown: Drawdown from recent highest close
+    trend_proximity: Signed distance from trend MA
+    recovery_crossover: Upward close crossover of recovery MA
+    recovery_persistence: Consecutive closes above recovery MA
+    trend_deterioration: Trend MA rate of change at or below invalidation threshold
+    trend_break: Close at or below invalidation distance

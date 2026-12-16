@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from numbers import Integral
 from pathlib import Path
@@ -11,6 +12,8 @@ import pandas as pd
 
 from .indicators import sma
 from .market_data import FileInput, consolidate_prices, normalize_ticker, read_ticker_names
+from .technical_profile import DEFAULT_PROFILE, FEATURE_PARAMETERS, STEPS, resolve_profile
+from .uptrend_pullback import TechnicalEvaluation, evaluate_pullback
 
 
 @dataclass(frozen=True)
@@ -151,4 +154,64 @@ class TechnicalAssessment:
             week_end=weekly.index[-1] if len(weekly.index) else None,
             tickers=tuple(daily.columns),
             values=_features(weekly, sessions, **parameters),
+        )
+
+    @staticmethod
+    def profile_config(
+        profile: str | Path | Mapping = DEFAULT_PROFILE, *, overrides: Mapping | None = None,
+    ) -> dict:
+        """Inspect or export the settings and display labels for a Profile."""
+        config, _ = resolve_profile(profile, overrides=overrides)
+        return config
+
+    def evaluate(
+        self,
+        *,
+        profile: str | Path | Mapping = DEFAULT_PROFILE,
+        as_of: str | pd.Timestamp | None = None,
+        overrides: Mapping | None = None,
+        through: str | None = None,
+    ) -> TechnicalEvaluation:
+        """Evaluate an MA pullback Profile through the requested Step."""
+        if through is None:
+            through = STEPS[-1]
+        if through not in STEPS:
+            raise ValueError(f"unknown Step: {through!r}")
+        config, context = resolve_profile(profile, overrides=overrides)
+        history = self.features(
+            as_of=as_of, **{name: config["parameters"][name] for name in FEATURE_PARAMETERS}
+        )
+        return evaluate_pullback(history, config, context, through, self.ticker_names)
+
+    @staticmethod
+    def select(
+        result: TechnicalEvaluation, *, stage: str | None = None, step: str | None = None,
+    ) -> pd.DataFrame:
+        """Select stock rows by Stage or by passage of a Step."""
+        if (stage is None) == (step is None):
+            raise ValueError("specify one Stage or Step")
+        if stage is not None:
+            if stage not in result.config["labels"]["stages"]:
+                raise ValueError(f"unknown Stage: {stage!r}")
+            return result.stocks.loc[result.stocks["stage"].eq(stage)].copy()
+        if step not in STEPS:
+            raise ValueError(f"unknown Step: {step!r}")
+        passed = result.steps.loc[result.steps["step"].eq(step) & result.steps["outcome"].eq("pass")]
+        return result.stocks.loc[result.stocks["ticker"].isin(passed["ticker"])].copy()
+
+    @staticmethod
+    def diagnose(
+        result: TechnicalEvaluation, *, step: str, outcome: str | None = None,
+    ) -> pd.DataFrame:
+        """Review current Condition evidence for a Step, optionally by Step outcome."""
+        if step not in STEPS:
+            raise ValueError(f"unknown Step: {step!r}")
+        if outcome is not None and outcome not in result.config["labels"]["outcomes"]:
+            raise ValueError(f"unknown outcome: {outcome!r}")
+        population = result.steps.loc[result.steps["step"].eq(step)]
+        if outcome is not None:
+            population = population.loc[population["outcome"].eq(outcome)]
+        conditions = result.conditions.loc[result.conditions["step"].eq(step)]
+        return population.rename(columns={"outcome": "step_outcome"}).merge(
+            conditions, on=["ticker", "step"], how="inner"
         )
