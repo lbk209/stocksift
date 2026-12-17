@@ -9,10 +9,10 @@ import numpy as np
 import pandas as pd
 
 from .market_data import FileInput, consolidate_prices, normalize_ticker, read_ticker_names
+from .technical_features import weekly_ma_features
 from .technical_profile import DEFAULT_PROFILE, resolve_profile
 from .technical_result import TechnicalEvaluation, TechnicalFeatures, WeeklyPrices, add_result_labels
 from .technical_review import compare, review
-from .uptrend_pullback import ma_features
 
 
 def _weekly_closes(
@@ -67,14 +67,10 @@ class TechnicalAssessment:
         drawdown_lookback: int = 8,
     ) -> TechnicalFeatures:
         """Calculate weekly MA and pullback Features available as of a date."""
-        parameters = {
-            "trend_period": trend_period,
-            "recovery_period": recovery_period,
-            "slope_lookback": slope_lookback,
-            "rising_lookback": rising_lookback,
-            "drawdown_lookback": drawdown_lookback,
-        }
-        return ma_features(self._weekly_prices(as_of), parameters)
+        return weekly_ma_features(
+            self._weekly_prices(as_of), trend_period=trend_period, recovery_period=recovery_period,
+            slope_lookback=slope_lookback, rising_lookback=rising_lookback, drawdown_lookback=drawdown_lookback,
+        )
 
     def _weekly_prices(self, as_of: str | pd.Timestamp | None) -> WeeklyPrices:
         date = self.prices["date"].max() if as_of is None else pd.Timestamp(as_of)

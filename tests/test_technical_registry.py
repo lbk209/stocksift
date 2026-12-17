@@ -7,6 +7,7 @@ from unittest.mock import patch
 import pandas as pd
 
 from stocksift import TechnicalAssessment
+from stocksift.technical_features import rate_of_change
 from stocksift.technical_profile import _load_catalog
 from stocksift.technical_result import TechnicalEvaluation
 
@@ -59,7 +60,9 @@ class ProfileRegistrationTest(unittest.TestCase):
             stocks = pd.DataFrame({"ticker": ["011200"], "stage": ["matched" if outcome == "pass" else None]})
             steps = pd.DataFrame({"ticker": ["011200"], "step": [through], "eligible": [True],
                                   "outcome": [outcome]})
-            conditions = steps.drop(columns="eligible").assign(condition="example", role="required")
+            values = rate_of_change(pd.Series([10.0, 12.0]), periods=1)
+            conditions = steps.drop(columns="eligible").assign(condition="example", role="required",
+                                                                 value=values.iloc[-1])
             return TechnicalEvaluation(date, date, None, through, config, stocks, steps, conditions,
                                        stocks.iloc[:0].copy(), pd.DataFrame())
 
@@ -73,7 +76,9 @@ class ProfileRegistrationTest(unittest.TestCase):
             self.assertEqual(result.through_label, "Check")
             self.assertEqual(self.technical.select(result, stage="matched").ticker.tolist(), ["011200"])
             self.assertEqual(self.technical.select(result, step="check").ticker.tolist(), ["011200"])
-            self.assertEqual(self.technical.diagnose(result, step="check").step_outcome_label.tolist(), ["Pass"])
+            evidence = self.technical.diagnose(result, step="check").iloc[0]
+            self.assertEqual(evidence.step_outcome_label, "Pass")
+            self.assertAlmostEqual(evidence.value, 0.2)
             with self.assertRaisesRegex(ValueError, "unknown Step"):
                 self.technical.evaluate(profile="fixture", through="setup")
             with self.assertRaisesRegex(ValueError, "invalid fixture settings"):
