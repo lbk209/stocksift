@@ -1,6 +1,6 @@
 """Shared price history and results for technical Profiles."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 
@@ -35,6 +35,14 @@ class WeeklyPrices:
 
 
 @dataclass(frozen=True)
+class TechnicalSummary:
+    """Stock counts by Step eligibility and outcome, and by Stage."""
+
+    steps: pd.DataFrame
+    stages: pd.DataFrame
+
+
+@dataclass(frozen=True)
 class TechnicalEvaluation:
     """Point-in-time results and the settings used to calculate them."""
 
@@ -48,6 +56,7 @@ class TechnicalEvaluation:
     conditions: pd.DataFrame
     episodes: pd.DataFrame
     features: pd.DataFrame
+    price_indicators: dict[str, str] = field(default_factory=dict)
 
     @property
     def profile_label(self) -> str:
@@ -60,6 +69,20 @@ class TechnicalEvaluation:
     @property
     def through_label(self) -> str:
         return self.config["labels"]["steps"][self.through]
+
+    def summary(self) -> TechnicalSummary:
+        """Count stocks by Step outcome and Stage, including any blank Stage."""
+        labels = self.config["labels"]
+        steps = (self.steps.groupby(["step", "eligible", "outcome"], sort=False, dropna=False)
+                 .size().reset_index(name="stocks"))
+        step_order = {step: index for index, step in enumerate(labels["steps"])}
+        steps = steps.sort_values("step", key=lambda ids: ids.map(step_order), kind="stable", ignore_index=True)
+        steps["step_label"] = steps["step"].map(labels["steps"])
+        steps["outcome_label"] = steps["outcome"].map(labels["outcomes"])
+        stages = (self.stocks["stage"].astype("string").value_counts(sort=False, dropna=False)
+                  .reset_index(name="stocks"))
+        stages["stage_label"] = stages["stage"].map(labels["stages"]).fillna(labels["outcomes"]["unknown"])
+        return TechnicalSummary(steps, stages)
 
 
 def add_result_labels(result: TechnicalEvaluation) -> None:

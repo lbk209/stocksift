@@ -11,6 +11,7 @@ import pandas as pd
 from .market_data import FileInput, consolidate_prices, normalize_ticker, read_ticker_names
 from .technical_profile import DEFAULT_PROFILE, resolve_profile
 from .technical_result import TechnicalEvaluation, TechnicalFeatures, WeeklyPrices, add_result_labels
+from .technical_review import compare, review
 from .uptrend_pullback import ma_features
 
 
@@ -33,6 +34,9 @@ def _weekly_closes(
 
 class TechnicalAssessment:
     """Assess technical Features using a wide CSV of daily closing prices."""
+
+    compare = staticmethod(compare)
+    review = staticmethod(review)
 
     def __init__(
         self,
@@ -130,22 +134,33 @@ class TechnicalAssessment:
 
     @staticmethod
     def diagnose(
-        result: TechnicalEvaluation, *, step: str, outcome: str | None = None,
+        result: TechnicalEvaluation, *, step: str | None = None, outcome: str | None = None,
+        ticker: str | int | None = None, condition_outcome: str | None = None,
     ) -> pd.DataFrame:
-        """Review current Condition evidence for a Step, optionally by Step outcome."""
-        if step not in result.config["labels"]["steps"]:
+        """Inspect Condition evidence, with separate filters for Step and Condition outcomes."""
+        labels = result.config["labels"]
+        if step is not None and step not in labels["steps"]:
             raise ValueError(f"unknown Step: {step!r}")
-        if outcome is not None and outcome not in result.config["labels"]["outcomes"]:
+        if outcome is not None and outcome not in labels["outcomes"]:
             raise ValueError(f"unknown outcome: {outcome!r}")
-        population = result.steps.loc[result.steps["step"].eq(step)]
+        if condition_outcome is not None and condition_outcome not in labels["outcomes"]:
+            raise ValueError(f"unknown Condition outcome: {condition_outcome!r}")
+
+        population, conditions = result.steps, result.conditions
+        if ticker is not None:
+            ticker = normalize_ticker(ticker)
+            population = population.loc[population["ticker"].eq(ticker)]
+            conditions = conditions.loc[conditions["ticker"].eq(ticker)]
+        if step is not None:
+            population = population.loc[population["step"].eq(step)]
+            conditions = conditions.loc[conditions["step"].eq(step)]
         if outcome is not None:
             population = population.loc[population["outcome"].eq(outcome)]
-        conditions = result.conditions.loc[result.conditions["step"].eq(step)]
+        if condition_outcome is not None:
+            conditions = conditions.loc[conditions["outcome"].eq(condition_outcome)]
         step_outcomes = population[["ticker", "step", "eligible", "outcome"]]
         diagnosis = step_outcomes.rename(columns={"outcome": "step_outcome"}).merge(
             conditions, on=["ticker", "step"], how="inner",
         )
-        diagnosis["step_outcome_label"] = diagnosis["step_outcome"].map(
-            result.config["labels"]["outcomes"]
-        )
+        diagnosis["step_outcome_label"] = diagnosis["step_outcome"].map(labels["outcomes"])
         return diagnosis
