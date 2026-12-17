@@ -77,6 +77,8 @@ def resolve_profile(
     if name not in catalog["profiles"]:
         raise ValueError(f"unknown technical Profile: {name!r}")
     config = deepcopy(catalog["profiles"][name])
+    if not isinstance(config.get("parameters"), dict):
+        raise ValueError(f"Profile {name!r} parameters must be a mapping")
     implementation_id = _identifier(config["implementation"], "implementation")
     if implementation_id not in _IMPLEMENTATIONS:
         raise ValueError(f"unknown Profile implementation: {implementation_id!r}")

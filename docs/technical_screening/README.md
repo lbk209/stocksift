@@ -104,6 +104,9 @@ its own identifier. The default base is `uptrend_pullback_ma`. A supplied `id`
 that matches a named Profile uses that Profile as its base unless `base` is set.
 Use `yaml.safe_dump(technical.profile_config(...))` to export effective settings.
 `overrides` applies named parameters after the YAML or mapping settings.
+The implementation validates the effective parameter names, types, ranges, and
+relationships before evaluation. For Uptrend Pullback, a missing Condition
+threshold is a configuration error even if that Condition is disabled.
 
 ```yaml
 base: uptrend_pullback_ma
@@ -127,6 +130,8 @@ To add an implementation, register its module in `technical_profile.py` and
 add a named entry to the catalog. The module declares supported `STEPS` and
 `STAGES`, validates the effective settings and Context with `validate_config()`,
 and implements `evaluate()` using the shared `TechnicalEvaluation` result.
+Profiles can select individual measurements from [shared technical Features](../../src/stocksift/technical_features.py),
+which build on the basic calculations in [Indicators](../../src/stocksift/indicators.py).
 Implementations can attach `price_indicators`, a mapping from saved Feature
 columns to chart labels. Tests can use the existing Profile registry tests as
 examples.
@@ -134,5 +139,5 @@ examples.
 ## Data and review evidence
 
 - The [Technical Analysis notebook](../../example_technical_analysis.ipynb) demonstrates the complete workflow. Run it from the repository root.
-- Session 2 reports record [Profile generalization](session_2/task_1.md), [diagnosis and review](session_2/task_2.md), and [notebook and integration](session_2/task_3.md). The [Session 2 baseline](session_2/baseline.json) records the pre-refactor analytical results.
+- Session 2 reports record [Profile generalization](session_2/task_1.md), [diagnosis and review](session_2/task_2.md), [notebook and integration](session_2/task_3.md), and [parameter validation and shared Features](session_2/task_4.md). The [Session 2 baseline](session_2/baseline.json) records the pre-refactor analytical results.
 - Session 1 evidence covers the [shared data and chart refactoring](task_1.md), [weekly Feature calculations](task_2.md), [episode boundaries and sample results](task_3.md), and [notebook and packaging integration](task_4.md).

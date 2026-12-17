@@ -6,6 +6,14 @@ import numpy as np
 import pandas as pd
 
 from stocksift import TechnicalAssessment
+from stocksift.technical_features import (
+    consecutive_above,
+    crossover_above,
+    drawdown,
+    rate_of_change,
+    relative_distance,
+    rising_ratio,
+)
 
 
 class TechnicalFeaturesTest(unittest.TestCase):
@@ -96,3 +104,29 @@ class TechnicalFeaturesTest(unittest.TestCase):
         self.assertEqual(result.week_end, result.effective_data_date)
         self.assertAlmostEqual(result.values.loc[("2026-11-27", "005930"), "trend_sma"],
                                result.values.xs("005930", level="ticker").close.tail(20).mean())
+
+
+class SharedFeatureTest(unittest.TestCase):
+    def test_individual_measurements_on_a_price_series_and_aligned_indicator(self):
+        close = pd.Series([10.0, 12.0, 14.0, 11.0, 12.0])
+        reference = pd.Series([10.0, 10.0, 12.0, 12.0, 12.0])
+        pd.testing.assert_series_equal(rate_of_change(close, periods=2),
+                                       pd.Series([np.nan, np.nan, 0.4, 11 / 12 - 1, 12 / 14 - 1]))
+        pd.testing.assert_series_equal(rising_ratio(close, window=2),
+                                       pd.Series([np.nan, np.nan, 1.0, 0.5, 0.5]))
+        pd.testing.assert_series_equal(relative_distance(close, reference),
+                                       pd.Series([0.0, 0.2, 14 / 12 - 1, 11 / 12 - 1, 0.0]))
+        pd.testing.assert_series_equal(drawdown(close, window=3),
+                                       pd.Series([np.nan, np.nan, 0.0, 1 - 11 / 14, 1 - 12 / 14]))
+
+    def test_crossover_and_streak_distinguish_equal_prices_and_gaps(self):
+        close = pd.Series([9, 10, 11, 12, None, 11, 12, 10, 11, 12], dtype="Float64")
+        reference = pd.Series([10] * 8 + [None, 10], dtype="Float64")
+        pd.testing.assert_series_equal(
+            crossover_above(close, reference).astype("boolean"),
+            pd.Series([None, False, True, False, None, None, False, False, None, None], dtype="boolean"),
+        )
+        pd.testing.assert_series_equal(
+            consecutive_above(close, reference).astype("Int64"),
+            pd.Series([0, 0, 1, 2, None, 1, 2, 0, None, 1], dtype="Int64"),
+        )
