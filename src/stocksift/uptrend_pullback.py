@@ -381,7 +381,10 @@ def evaluate(
 
     step_table = pd.DataFrame(steps, columns=["ticker", "step", "eligible", "outcome"])
     condition_table = pd.DataFrame(conditions, columns=_CONDITION_COLUMNS)
+    parameters = config["parameters"]
     return TechnicalEvaluation(
         history.requested_as_of, history.effective_data_date, history.week_end, through, config,
         stock_table, step_table, condition_table, episode_table, history.values,
+        price_indicators={"trend_sma": f"Trend SMA {parameters['trend_period']}",
+                          "recovery_sma": f"Recovery SMA {parameters['recovery_period']}"},
     )
