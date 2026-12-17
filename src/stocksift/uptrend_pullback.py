@@ -3,43 +3,84 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from math import isclose
+from math import isclose, isfinite
+from numbers import Integral, Real
 from typing import TYPE_CHECKING
 
+import numpy as np
 import pandas as pd
 
-from .technical_profile import STEPS
+from .indicators import sma
+from .technical_result import TechnicalEvaluation, TechnicalFeatures, WeeklyPrices
 
 if TYPE_CHECKING:
-    from .technical import TechnicalFeatures
+    from .technical import TechnicalAssessment
+
+STEPS = ("context", "setup", "trigger", "confirmation", "invalidation")
+STAGES = ("inactive", "awaiting_trigger", "triggered", "confirmed", "invalidated", "expired")
+FEATURE_PARAMETERS = (
+    "trend_period", "recovery_period", "slope_lookback", "rising_lookback", "drawdown_lookback",
+)
+PERIOD_PARAMETERS = (*FEATURE_PARAMETERS, "setup_validity_weeks", "confirmation_weeks",
+                     "reporting_weeks")
 
 
-@dataclass(frozen=True)
-class TechnicalEvaluation:
-    """Point-in-time results and the settings used to calculate them."""
+def positive_period(value: object, name: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
+        raise ValueError(f"{name} must be a positive integer")
 
-    requested_as_of: pd.Timestamp
-    effective_data_date: pd.Timestamp | None
-    week_end: pd.Timestamp | None
-    through: str
-    config: dict
-    stocks: pd.DataFrame
-    steps: pd.DataFrame
-    conditions: pd.DataFrame
-    episodes: pd.DataFrame
-    features: pd.DataFrame
 
-    @property
-    def profile_label(self) -> str:
-        return self.config["labels"]["profile"]
+def _calculate_features(
+    close: pd.DataFrame,
+    sessions: pd.Series,
+    *,
+    trend_period: int,
+    recovery_period: int,
+    slope_lookback: int,
+    rising_lookback: int,
+    drawdown_lookback: int,
+) -> pd.DataFrame:
+    trend = sma(close, window=trend_period)
+    recovery = trend if trend_period == recovery_period else sma(close, window=recovery_period)
+    changes = trend.diff()
+    rising = changes.gt(0).where(changes.notna()).rolling(rising_lookback).mean()
 
-    @property
-    def intent_label(self) -> str:
-        return self.config["labels"]["intents"][self.config["intent"]]
+    above = close.gt(recovery)
+    known = close.notna() & recovery.notna()
+    # A missing close or MA breaks the observable run.
+    counts = above.cumsum()
+    resets = counts.where(~above).ffill().fillna(0)
+    cross = (above & ~above.shift(fill_value=False)).where(
+        known & known.shift(fill_value=False)
+    )
 
-    @property
-    def through_label(self) -> str:
-        return self.config["labels"]["steps"][self.through]
+    index = pd.MultiIndex.from_product([close.index, close.columns], names=["week_end", "ticker"])
+    values = {
+        "close": close,
+        "trend_sma": trend,
+        "recovery_sma": recovery,
+        "ma_slope": trend / trend.shift(slope_lookback) - 1,
+        "ma_rising_ratio": rising,
+        "drawdown": 1 - close / close.rolling(drawdown_lookback).max(),
+        "ma_distance": close / trend - 1,
+        "ma_cross_up": cross,
+        "ma_above_periods": (counts - resets).where(known),
+    }
+    table = pd.DataFrame({key: value.to_numpy().ravel() for key, value in values.items()},
+                         index=index)
+    table["ma_cross_up"] = table["ma_cross_up"].astype("boolean")
+    table["ma_above_periods"] = table["ma_above_periods"].astype("Int64")
+    data_dates = pd.DatetimeIndex(np.repeat(sessions.to_numpy(), len(close.columns)))
+    table.insert(0, "data_date", data_dates.where(table["close"].notna()))
+    return table
+
+
+def ma_features(prices: WeeklyPrices, parameters: dict) -> TechnicalFeatures:
+    """Calculate weekly MA and pullback Features from completed prices."""
+    windows = {name: parameters[name] for name in FEATURE_PARAMETERS}
+    for name, value in windows.items():
+        positive_period(value, name)
+    return prices.with_features(_calculate_features(prices.close, prices.sessions, **windows))
 
 
 @dataclass(frozen=True)
@@ -70,6 +111,30 @@ _PULLBACK_CONDITIONS = {
         _Condition("trend_break", "ma_distance", maximum="invalidation_distance"),
     ),
 }
+
+def validate_config(config: dict, context: dict) -> None:
+    parameters = config["parameters"]
+    for key, value in parameters.items():
+        if key in PERIOD_PARAMETERS:
+            positive_period(value, key)
+        elif not isinstance(value, Real) or isinstance(value, bool) or not isfinite(value):
+            raise ValueError(f"{key} must be a finite number")
+    for key in ("min_rising_ratio", "min_drawdown", "max_drawdown"):
+        if not 0 <= parameters[key] <= 1:
+            raise ValueError(f"{key} must be between 0 and 1")
+    for low, high in (("min_drawdown", "max_drawdown"), ("min_distance", "max_distance")):
+        if parameters[low] > parameters[high]:
+            raise ValueError(f"{low} must be less than or equal to {high}")
+
+    conditions = context.get("conditions")
+    if not isinstance(conditions, list) or not conditions or any(
+        not isinstance(key, str) or key not in _CONTEXT_CONDITIONS for key in conditions
+    ):
+        raise ValueError(f"Context {config['context']!r} must list supported trend conditions")
+    active_conditions = set(conditions) | {c.id for group in _PULLBACK_CONDITIONS.values() for c in group}
+    if missing := active_conditions - config["roles"].keys():
+        raise ValueError(f"missing Condition roles: {', '.join(sorted(missing))}")
+
 
 NOT_EVALUATED = "not_evaluated"
 UNKNOWN = "unknown"
@@ -271,11 +336,12 @@ _CONDITION_COLUMNS = [
 ]
 
 
-def evaluate_pullback(
-    history: TechnicalFeatures, config: dict, context: tuple[str, ...], through: str,
-    names: dict[str, str],
+def evaluate(
+    assessment: TechnicalAssessment, config: dict, context: dict, through: str,
+    as_of: str | pd.Timestamp | None,
 ) -> TechnicalEvaluation:
-    criteria = {"context": tuple(_CONTEXT_CONDITIONS[key] for key in context),
+    history = ma_features(assessment._weekly_prices(as_of), config["parameters"])
+    criteria = {"context": tuple(_CONTEXT_CONDITIONS[key] for key in context["conditions"]),
                 **_PULLBACK_CONDITIONS}
     scopes = STEPS[:STEPS.index(through) + 1]
     stocks, steps, conditions, episodes = [], [], [], []
@@ -289,7 +355,7 @@ def evaluate_pullback(
             rows, criteria, config, scopes
         )
         episode_fields = asdict(current) if current is not None else {}
-        stocks.append({"ticker": ticker, "ticker_name": names.get(ticker), "stage": stage,
+        stocks.append({"ticker": ticker, "ticker_name": assessment.ticker_names.get(ticker), "stage": stage,
                        "data_date": getattr(review.row, "data_date", None),
                        "current_setup_match": match, "valid_setup_episode": pending,
                        "trigger_event": trigger, **episode_fields})
@@ -315,16 +381,6 @@ def evaluate_pullback(
 
     step_table = pd.DataFrame(steps, columns=["ticker", "step", "eligible", "outcome"])
     condition_table = pd.DataFrame(conditions, columns=_CONDITION_COLUMNS)
-    labels = config["labels"]
-    for table in (stock_table, episode_table):
-        table["stage_label"] = table["stage"].map(labels["stages"])
-        table["end_stage_label"] = table["end_stage"].map(labels["stages"])
-    for table in (step_table, condition_table):
-        table["step_label"] = table["step"].map(labels["steps"])
-        table["outcome_label"] = table["outcome"].map(labels["outcomes"])
-    condition_table["condition_label"] = condition_table["condition"].map(labels["conditions"])
-    condition_table["role_label"] = condition_table["role"].map(labels["roles"])
-
     return TechnicalEvaluation(
         history.requested_as_of, history.effective_data_date, history.week_end, through, config,
         stock_table, step_table, condition_table, episode_table, history.values,
