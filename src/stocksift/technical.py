@@ -3,33 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
-from numbers import Integral
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from .indicators import sma
 from .market_data import FileInput, consolidate_prices, normalize_ticker, read_ticker_names
-from .technical_profile import DEFAULT_PROFILE, FEATURE_PARAMETERS, STEPS, resolve_profile
-from .uptrend_pullback import TechnicalEvaluation, evaluate_pullback
-
-
-@dataclass(frozen=True)
-class TechnicalFeatures:
-    """Weekly Feature history indexed by Friday week end and ticker."""
-
-    requested_as_of: pd.Timestamp
-    effective_data_date: pd.Timestamp | None
-    week_end: pd.Timestamp | None
-    tickers: tuple[str, ...]
-    values: pd.DataFrame
-
-
-def positive_period(value: object, name: str) -> None:
-    if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
-        raise ValueError(f"{name} must be a positive integer")
+from .technical_profile import DEFAULT_PROFILE, resolve_profile
+from .technical_result import TechnicalEvaluation, TechnicalFeatures, WeeklyPrices, add_result_labels
+from .uptrend_pullback import ma_features
 
 
 def _weekly_closes(
@@ -47,51 +29,6 @@ def _weekly_closes(
     weekly = available.reindex(pd.DatetimeIndex(sessions))
     weekly.index = weeks
     return weekly, sessions
-
-
-def _features(
-    close: pd.DataFrame,
-    sessions: pd.Series,
-    *,
-    trend_period: int,
-    recovery_period: int,
-    slope_lookback: int,
-    rising_lookback: int,
-    drawdown_lookback: int,
-) -> pd.DataFrame:
-    trend = sma(close, window=trend_period)
-    recovery = trend if trend_period == recovery_period else sma(close, window=recovery_period)
-    changes = trend.diff()
-    rising = changes.gt(0).where(changes.notna()).rolling(rising_lookback).mean()
-
-    above = close.gt(recovery)
-    known = close.notna() & recovery.notna()
-    # A missing close or MA breaks the observable run.
-    counts = above.cumsum()
-    resets = counts.where(~above).ffill().fillna(0)
-    cross = (above & ~above.shift(fill_value=False)).where(
-        known & known.shift(fill_value=False)
-    )
-
-    index = pd.MultiIndex.from_product([close.index, close.columns], names=["week_end", "ticker"])
-    values = {
-        "close": close,
-        "trend_sma": trend,
-        "recovery_sma": recovery,
-        "ma_slope": trend / trend.shift(slope_lookback) - 1,
-        "ma_rising_ratio": rising,
-        "drawdown": 1 - close / close.rolling(drawdown_lookback).max(),
-        "ma_distance": close / trend - 1,
-        "ma_cross_up": cross,
-        "ma_above_periods": (counts - resets).where(known),
-    }
-    table = pd.DataFrame({key: value.to_numpy().ravel() for key, value in values.items()},
-                         index=index)
-    table["ma_cross_up"] = table["ma_cross_up"].astype("boolean")
-    table["ma_above_periods"] = table["ma_above_periods"].astype("Int64")
-    data_dates = pd.DatetimeIndex(np.repeat(sessions.to_numpy(), len(close.columns)))
-    table.insert(0, "data_date", data_dates.where(table["close"].notna()))
-    return table
 
 
 class TechnicalAssessment:
@@ -125,7 +62,7 @@ class TechnicalAssessment:
         rising_lookback: int = 4,
         drawdown_lookback: int = 8,
     ) -> TechnicalFeatures:
-        """Calculate neutral Features for the price history available as of a date."""
+        """Calculate weekly MA and pullback Features available as of a date."""
         parameters = {
             "trend_period": trend_period,
             "recovery_period": recovery_period,
@@ -133,9 +70,9 @@ class TechnicalAssessment:
             "rising_lookback": rising_lookback,
             "drawdown_lookback": drawdown_lookback,
         }
-        for name, value in parameters.items():
-            positive_period(value, name)
+        return ma_features(self._weekly_prices(as_of), parameters)
 
+    def _weekly_prices(self, as_of: str | pd.Timestamp | None) -> WeeklyPrices:
         date = self.prices["date"].max() if as_of is None else pd.Timestamp(as_of)
         if pd.isna(date):
             raise ValueError("as_of must be a valid date")
@@ -147,21 +84,14 @@ class TechnicalAssessment:
         # Tickers first observed after the cutoff cannot enter historical results.
         daily = daily.dropna(axis=1, how="all")
         weekly, sessions = _weekly_closes(daily, date)
-        observed = sessions.dropna()
-        return TechnicalFeatures(
-            requested_as_of=date,
-            effective_data_date=observed.iloc[-1] if len(observed) else None,
-            week_end=weekly.index[-1] if len(weekly.index) else None,
-            tickers=tuple(daily.columns),
-            values=_features(weekly, sessions, **parameters),
-        )
+        return WeeklyPrices(date, tuple(daily.columns), weekly, sessions)
 
     @staticmethod
     def profile_config(
         profile: str | Path | Mapping = DEFAULT_PROFILE, *, overrides: Mapping | None = None,
     ) -> dict:
         """Inspect or export the settings and display labels for a Profile."""
-        config, _ = resolve_profile(profile, overrides=overrides)
+        config, _, _ = resolve_profile(profile, overrides=overrides)
         return config
 
     def evaluate(
@@ -172,16 +102,15 @@ class TechnicalAssessment:
         overrides: Mapping | None = None,
         through: str | None = None,
     ) -> TechnicalEvaluation:
-        """Evaluate an MA pullback Profile through the requested Step."""
+        """Evaluate a Profile through its requested or final Step."""
+        config, context, implementation = resolve_profile(profile, overrides=overrides)
         if through is None:
-            through = STEPS[-1]
-        if through not in STEPS:
+            through = implementation.STEPS[-1]
+        if through not in implementation.STEPS:
             raise ValueError(f"unknown Step: {through!r}")
-        config, context = resolve_profile(profile, overrides=overrides)
-        history = self.features(
-            as_of=as_of, **{name: config["parameters"][name] for name in FEATURE_PARAMETERS}
-        )
-        return evaluate_pullback(history, config, context, through, self.ticker_names)
+        result = implementation.evaluate(self, config, context, through, as_of)
+        add_result_labels(result)
+        return result
 
     @staticmethod
     def select(
@@ -194,7 +123,7 @@ class TechnicalAssessment:
             if stage not in result.config["labels"]["stages"]:
                 raise ValueError(f"unknown Stage: {stage!r}")
             return result.stocks.loc[result.stocks["stage"].eq(stage)].copy()
-        if step not in STEPS:
+        if step not in result.config["labels"]["steps"]:
             raise ValueError(f"unknown Step: {step!r}")
         passed = result.steps.loc[result.steps["step"].eq(step) & result.steps["outcome"].eq("pass")]
         return result.stocks.loc[result.stocks["ticker"].isin(passed["ticker"])].copy()
@@ -204,7 +133,7 @@ class TechnicalAssessment:
         result: TechnicalEvaluation, *, step: str, outcome: str | None = None,
     ) -> pd.DataFrame:
         """Review current Condition evidence for a Step, optionally by Step outcome."""
-        if step not in STEPS:
+        if step not in result.config["labels"]["steps"]:
             raise ValueError(f"unknown Step: {step!r}")
         if outcome is not None and outcome not in result.config["labels"]["outcomes"]:
             raise ValueError(f"unknown outcome: {outcome!r}")

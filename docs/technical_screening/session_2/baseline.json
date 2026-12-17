@@ -1,0 +1,597 @@
+{
+  "baseline": "dd04079f28221dc48366ae0d70807fa675bd9e0f",
+  "technical": {
+    "latest": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "48b3e7f7cd1a5763877ad2fbacc8b2f0990041473d582b6cc021e86f80d327ba"
+        },
+        "setup_fail": {
+          "rows": 60,
+          "sha256": "0dce90e35615a0fc03749817bbf08f125eaddc9368ecbb7c320e63a3856c167d"
+        },
+        "setup_pass": {
+          "rows": 12,
+          "sha256": "9a63803647dc01f4443d0b214c16628765082acfc504a0baf08c37e67805ac02"
+        },
+        "trigger_not_evaluated": {
+          "rows": 198,
+          "sha256": "cdd52b6afb1d11958621fde4a776a340f81233d252870ba8f7cdfc5a45b8998b"
+        }
+      },
+      "effective_data_date": "2026-11-27 00:00:00",
+      "requested_as_of": "2026-12-03 00:00:00",
+      "setup_selected": {
+        "rows": 6,
+        "sha256": "0cd140df592b996572a32d5d354815a8f0d305c373d882ae44a89b8ebb102b1f"
+      },
+      "stage_counts": {
+        "<blank>": 1,
+        "awaiting_trigger": 8,
+        "inactive": 191,
+        "triggered": 1
+      },
+      "tables": {
+        "conditions": {
+          "rows": 1608,
+          "sha256": "7baa7dd232ec82c762860f9dba632d22cc667d9ce1c472c8f90f410ea0abada1"
+        },
+        "episodes": {
+          "rows": 544,
+          "sha256": "ae9d27ed2868c9aad08893c3833d4c4da2e966fc85fe330897a35f697e60b0bd"
+        },
+        "features": {
+          "rows": 31356,
+          "sha256": "b04f37925eb9aacd6dcb75f67aff9d63cf5043c636403c55797fce1724d68b98"
+        },
+        "steps": {
+          "rows": 1005,
+          "sha256": "2f4a4ba512db87516d1d4afb60a8b755ea451dee8c4f31f11a1103998f5df394"
+        },
+        "stocks": {
+          "rows": 201,
+          "sha256": "6b0c65cf2f74bc7702a712582f1566c6f764c5751eaf51c41b8ac6b6e3265d04"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 1,
+        "sha256": "dce01ef4b877252e19c905bcbf2a908034c287130c307ed130880d9a8612cda7"
+      },
+      "week_end": "2026-11-27 00:00:00"
+    },
+    "ma_periods": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "48b3e7f7cd1a5763877ad2fbacc8b2f0990041473d582b6cc021e86f80d327ba"
+        },
+        "setup_fail": {
+          "rows": 56,
+          "sha256": "2d55cd0452dedb5b7f28b039f7593703fd2951126f14a25decb3826f06b0dca7"
+        },
+        "setup_pass": {
+          "rows": 10,
+          "sha256": "bad5c0e9183e476f5159df6c39868e0a8072c8b2226a112526f8ae27ae8bf124"
+        },
+        "trigger_not_evaluated": {
+          "rows": 195,
+          "sha256": "8ea625c664467560377f2abbb28c457581b0403499bd54bad7ec087b3838178f"
+        }
+      },
+      "effective_data_date": "2026-11-27 00:00:00",
+      "requested_as_of": "2026-11-27 00:00:00",
+      "setup_selected": {
+        "rows": 5,
+        "sha256": "6fdf17913fa6caaef6d2d2859fd2eb5618f62dd7e57a44b85ef6c51c3e66f020"
+      },
+      "stage_counts": {
+        "<blank>": 1,
+        "awaiting_trigger": 8,
+        "confirmed": 2,
+        "inactive": 186,
+        "invalidated": 3,
+        "triggered": 1
+      },
+      "tables": {
+        "conditions": {
+          "rows": 1608,
+          "sha256": "b1339c0799da6021cb8435117389f45537b6658b56decac59881090f2fae8954"
+        },
+        "episodes": {
+          "rows": 603,
+          "sha256": "67f6e3bb13a507a662686ff3279a602f0761e8c84306a61f5227de136cf6fdd1"
+        },
+        "features": {
+          "rows": 31356,
+          "sha256": "b8bc26fa34d13dd52c528c58109de2a80f4fde7cbcdb9f9874329964a159e0c5"
+        },
+        "steps": {
+          "rows": 1005,
+          "sha256": "4f8e2c625a96433cb8a2ea99158c2db8ee64ec218c3e3f75526275080e52e9cc"
+        },
+        "stocks": {
+          "rows": 201,
+          "sha256": "0c865d2b971ba5c469e1bd428f12a54bd7c515383240d4d4f63b2158e67b01ca"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 1,
+        "sha256": "1a6b43bae2add8c802a73b1a41ddf566ab8273ec11544421c9ce9e864fd7fffa"
+      },
+      "week_end": "2026-11-27 00:00:00"
+    },
+    "missing_close": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "2fc8566a518785c33018c30e4a597314c8047a65369a3dc50d6196e44b9a5ad1"
+        },
+        "setup_fail": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        },
+        "setup_pass": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        },
+        "trigger_not_evaluated": {
+          "rows": 2,
+          "sha256": "79ee2b27064d30958bd6a90717b131ac7af9441edfaa10a0dcc6dd920cdce07f"
+        }
+      },
+      "effective_data_date": "2025-08-08 00:00:00",
+      "requested_as_of": "2025-08-08 00:00:00",
+      "setup_selected": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "stage_counts": {
+        "<blank>": 1,
+        "inactive": 1
+      },
+      "tables": {
+        "conditions": {
+          "rows": 16,
+          "sha256": "80c3f53f7c185deff429f9b04a035ad4be717b0816c2c2662d7ea48eff1ec744"
+        },
+        "episodes": {
+          "rows": 1,
+          "sha256": "70edb3d01e3a35495be39a060b2bb07ebf0bdcd8ba9b3b27d5e37db46123a1f8"
+        },
+        "features": {
+          "rows": 64,
+          "sha256": "a1222e962aa608ca212c14ed4d5828f7f348a2571e44979d5938516da657b388"
+        },
+        "steps": {
+          "rows": 10,
+          "sha256": "52980b8f9a3dd6ed3bc702de70e8cff23a8a8e316797008b2bc793df89957937"
+        },
+        "stocks": {
+          "rows": 2,
+          "sha256": "40e26dfe35d01dd2fae2921f3fd4039e384da0fb875f82041d62c5313c18b148"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "week_end": "2025-08-08 00:00:00"
+    },
+    "no_data": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        },
+        "setup_fail": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        },
+        "setup_pass": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        },
+        "trigger_not_evaluated": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        }
+      },
+      "effective_data_date": "None",
+      "requested_as_of": "2020-01-01 00:00:00",
+      "setup_selected": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "stage_counts": {},
+      "tables": {
+        "conditions": {
+          "rows": 0,
+          "sha256": "5b06c630ae70dbb25fbd22179788f97e63de2582576e8e7a94395eecc5b4d5fa"
+        },
+        "episodes": {
+          "rows": 0,
+          "sha256": "dd34246e5a27bbd75c62d1872b9132b5cb9048f7217a9d96e8b638ce39fe2488"
+        },
+        "features": {
+          "rows": 0,
+          "sha256": "630698f00cc965af722fc6a695020d9eaf585aff23274f8bd68160cf488ac6bf"
+        },
+        "steps": {
+          "rows": 0,
+          "sha256": "24985115b627ec7475fb7d0e1fade1a4088432b4af0a9362b5b4c91b911fffdd"
+        },
+        "stocks": {
+          "rows": 0,
+          "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "week_end": "None"
+    },
+    "november": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "48b3e7f7cd1a5763877ad2fbacc8b2f0990041473d582b6cc021e86f80d327ba"
+        },
+        "setup_fail": {
+          "rows": 60,
+          "sha256": "0dce90e35615a0fc03749817bbf08f125eaddc9368ecbb7c320e63a3856c167d"
+        },
+        "setup_pass": {
+          "rows": 12,
+          "sha256": "9a63803647dc01f4443d0b214c16628765082acfc504a0baf08c37e67805ac02"
+        },
+        "trigger_not_evaluated": {
+          "rows": 198,
+          "sha256": "cdd52b6afb1d11958621fde4a776a340f81233d252870ba8f7cdfc5a45b8998b"
+        }
+      },
+      "effective_data_date": "2026-11-27 00:00:00",
+      "requested_as_of": "2026-11-27 00:00:00",
+      "setup_selected": {
+        "rows": 6,
+        "sha256": "0cd140df592b996572a32d5d354815a8f0d305c373d882ae44a89b8ebb102b1f"
+      },
+      "stage_counts": {
+        "<blank>": 1,
+        "awaiting_trigger": 8,
+        "inactive": 191,
+        "triggered": 1
+      },
+      "tables": {
+        "conditions": {
+          "rows": 1608,
+          "sha256": "7baa7dd232ec82c762860f9dba632d22cc667d9ce1c472c8f90f410ea0abada1"
+        },
+        "episodes": {
+          "rows": 544,
+          "sha256": "ae9d27ed2868c9aad08893c3833d4c4da2e966fc85fe330897a35f697e60b0bd"
+        },
+        "features": {
+          "rows": 31356,
+          "sha256": "b04f37925eb9aacd6dcb75f67aff9d63cf5043c636403c55797fce1724d68b98"
+        },
+        "steps": {
+          "rows": 1005,
+          "sha256": "2f4a4ba512db87516d1d4afb60a8b755ea451dee8c4f31f11a1103998f5df394"
+        },
+        "stocks": {
+          "rows": 201,
+          "sha256": "6b0c65cf2f74bc7702a712582f1566c6f764c5751eaf51c41b8ac6b6e3265d04"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 1,
+        "sha256": "dce01ef4b877252e19c905bcbf2a908034c287130c307ed130880d9a8612cda7"
+      },
+      "week_end": "2026-11-27 00:00:00"
+    },
+    "october": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "48b3e7f7cd1a5763877ad2fbacc8b2f0990041473d582b6cc021e86f80d327ba"
+        },
+        "setup_fail": {
+          "rows": 44,
+          "sha256": "3edccbe7290ed49a94bcb31628135ba54f6a3752dd299f88b2ea7f996849f4d7"
+        },
+        "setup_pass": {
+          "rows": 6,
+          "sha256": "eeaf714da7847a4bf0566ddcd85b65f5bd9f5a463667f47904af9f50b6d10440"
+        },
+        "trigger_not_evaluated": {
+          "rows": 197,
+          "sha256": "f8b49b35ed2136ad02c1182cb3421bde789035e5784f773e4c1aa329625f3a54"
+        }
+      },
+      "effective_data_date": "2026-10-30 00:00:00",
+      "requested_as_of": "2026-10-30 00:00:00",
+      "setup_selected": {
+        "rows": 3,
+        "sha256": "55905198b3f1c5387e779c46f8dc954fc44c143c069a202e42f3c00ea5328202"
+      },
+      "stage_counts": {
+        "<blank>": 1,
+        "awaiting_trigger": 4,
+        "confirmed": 1,
+        "inactive": 192,
+        "invalidated": 1,
+        "triggered": 2
+      },
+      "tables": {
+        "conditions": {
+          "rows": 1608,
+          "sha256": "ee769fc517906b28ec1d05db410283bb53fc8421b8a4346b7aa403215a2e545e"
+        },
+        "episodes": {
+          "rows": 533,
+          "sha256": "cdc818ea79bd63adf4e92c89f576b9d630521f410e10759d544c043d96fda33f"
+        },
+        "features": {
+          "rows": 30552,
+          "sha256": "969310f135c2eb50bee1f44215e558ff477411302b6d83574abed60aa8b4ee01"
+        },
+        "steps": {
+          "rows": 1005,
+          "sha256": "c982e39f0cbc50251ad8a5ff2cf273aef3425116e3a1bf5d6013e1bd77640934"
+        },
+        "stocks": {
+          "rows": 201,
+          "sha256": "d772f2f1bc64ebb7336578665237291cdae9894d2f4a2b813d6c5ae602cecf4e"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 2,
+        "sha256": "3d99556f55d5c99940e8f1eb74af3012c778d7414f004e16046d445248068c07"
+      },
+      "week_end": "2026-10-30 00:00:00"
+    },
+    "roles": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "690d0eeac0c76d636315b1e86825ed79a2f783c30133f3d148d998bdcf412704"
+        },
+        "setup_fail": {
+          "rows": 62,
+          "sha256": "04655e767cc78d2f33b888d407097a4854d2d1470d276fbb3aaa75337908d8eb"
+        },
+        "setup_pass": {
+          "rows": 12,
+          "sha256": "9a63803647dc01f4443d0b214c16628765082acfc504a0baf08c37e67805ac02"
+        },
+        "trigger_not_evaluated": {
+          "rows": 201,
+          "sha256": "66548ae2c9273c882d3bd5a8abc3eba2b226bfd94143c02056637607e8f128bb"
+        }
+      },
+      "effective_data_date": "2026-11-27 00:00:00",
+      "requested_as_of": "2026-11-27 00:00:00",
+      "setup_selected": {
+        "rows": 6,
+        "sha256": "3f828e457fb01a317d176cb7e41aafdb5a84c8ed59cd12b292330552d8d77689"
+      },
+      "stage_counts": {
+        "<blank>": 12,
+        "expired": 3,
+        "inactive": 184,
+        "invalidated": 2
+      },
+      "tables": {
+        "conditions": {
+          "rows": 1608,
+          "sha256": "57cba89c1b3d1621730f81d3c4b26ae1dbbbcde3e3503f2c8abeee97e2f1db87"
+        },
+        "episodes": {
+          "rows": 531,
+          "sha256": "5b7340e9d9a4ee40c8b600b46da6fd9a46c2c9dfef472a41e8c90a8afa06a481"
+        },
+        "features": {
+          "rows": 31356,
+          "sha256": "b04f37925eb9aacd6dcb75f67aff9d63cf5043c636403c55797fce1724d68b98"
+        },
+        "steps": {
+          "rows": 1005,
+          "sha256": "ca7b8ada0f8c5a52746a6497c5bcf52ec84d46023a65ad67c78caca9159816df"
+        },
+        "stocks": {
+          "rows": 201,
+          "sha256": "18d8bb785584a46a97560e0ffa45696f458b81675f3e843dab3b71f63c6037c7"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "week_end": "2026-11-27 00:00:00"
+    },
+    "setup_only": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "48b3e7f7cd1a5763877ad2fbacc8b2f0990041473d582b6cc021e86f80d327ba"
+        },
+        "setup_fail": {
+          "rows": 60,
+          "sha256": "f9a1458c4ee47f847f9279fb7daf20634786e011d112a01c4aa42a2949435b47"
+        },
+        "setup_pass": {
+          "rows": 12,
+          "sha256": "d207a8b49f9224943fa1133aa923ef4bd1f2cf8b47d956f30478cf52ef85b3b3"
+        },
+        "trigger_not_evaluated": {
+          "rows": 201,
+          "sha256": "b685cb96adda02ed01a02601f3ecdc09eacd29ab5e620450388506938291b892"
+        }
+      },
+      "effective_data_date": "2026-11-27 00:00:00",
+      "requested_as_of": "2026-11-27 00:00:00",
+      "setup_selected": {
+        "rows": 6,
+        "sha256": "670f7a2cf7bee1b49188c618a6642f94fa6474c75dc5a9584d8664f92f833954"
+      },
+      "stage_counts": {
+        "<blank>": 201
+      },
+      "tables": {
+        "conditions": {
+          "rows": 1608,
+          "sha256": "b1b4d4afb7012312ce597cd2ff535fbea32798f8d9add41e6bacfb543ba083ae"
+        },
+        "episodes": {
+          "rows": 526,
+          "sha256": "73b7719d61a65e671df31d2e5ece3ba43df0727e07b3083ff776c93b220969a0"
+        },
+        "features": {
+          "rows": 31356,
+          "sha256": "b04f37925eb9aacd6dcb75f67aff9d63cf5043c636403c55797fce1724d68b98"
+        },
+        "steps": {
+          "rows": 1005,
+          "sha256": "6638e7b520235a32a82a987e6e277f51eb099ea407c418d38f4e04e331c50fa9"
+        },
+        "stocks": {
+          "rows": 201,
+          "sha256": "90cf19e986f0601ed5b1899b80e92e06307211c6f4179f39b012105ee22f40ae"
+        }
+      },
+      "through": "setup",
+      "triggered": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "week_end": "2026-11-27 00:00:00"
+    },
+    "short_history": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 4,
+          "sha256": "b877c6ad84d7c64cfc0a3a913c78e070918e0f3b785b8870e5aa74bd492fd34b"
+        },
+        "setup_fail": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        },
+        "setup_pass": {
+          "rows": 0,
+          "sha256": "026c5f736cc80fc6f63268dd1ba6b786da2613669563649aaede063c7c897678"
+        },
+        "trigger_not_evaluated": {
+          "rows": 2,
+          "sha256": "79ee2b27064d30958bd6a90717b131ac7af9441edfaa10a0dcc6dd920cdce07f"
+        }
+      },
+      "effective_data_date": "2025-01-31 00:00:00",
+      "requested_as_of": "2025-01-31 00:00:00",
+      "setup_selected": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "stage_counts": {
+        "<blank>": 2
+      },
+      "tables": {
+        "conditions": {
+          "rows": 16,
+          "sha256": "8d3df26b16020b4ab7e0a504ce70f02dde6211b0e385dcc7c05da4282bee374d"
+        },
+        "episodes": {
+          "rows": 0,
+          "sha256": "dd34246e5a27bbd75c62d1872b9132b5cb9048f7217a9d96e8b638ce39fe2488"
+        },
+        "features": {
+          "rows": 10,
+          "sha256": "cd74e3f2c4ef4a5a86f6a28bdbcb90f0bd176ced7faceb923fb01e5faf3ececd"
+        },
+        "steps": {
+          "rows": 10,
+          "sha256": "6a5f68ead51e912667891639e5e092e8e58f8bc11566e93c40c67ccabdd7121e"
+        },
+        "stocks": {
+          "rows": 2,
+          "sha256": "36cd4814ba71a80a67fe7df01bfdf59146e4e4abf1f8005bf1daead58beb4865"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 0,
+        "sha256": "9cd0bbb6980e145232a29366c7afec0b172e3c4a0dba57dbb8ee11f71c413c24"
+      },
+      "week_end": "2025-01-31 00:00:00"
+    },
+    "thresholds": {
+      "diagnosis": {
+        "context_unknown": {
+          "rows": 2,
+          "sha256": "218176d895ecb2f361131cc100cd42701da81e09889b86f1096499f6d86ce75e"
+        },
+        "setup_fail": {
+          "rows": 64,
+          "sha256": "6dc5cda88951d91f015b16cf5c26bf4c536ca74d18805e4614d4444085893e15"
+        },
+        "setup_pass": {
+          "rows": 14,
+          "sha256": "c3edf20d798780b029da2f087e7a67bf2448c876b27f672caae0cc2dd164d777"
+        },
+        "trigger_not_evaluated": {
+          "rows": 196,
+          "sha256": "ba20614971a3fc229b8aa5afa39826ce883b2765bcedf5dfe0553e2e4b335b0e"
+        }
+      },
+      "effective_data_date": "2026-11-27 00:00:00",
+      "requested_as_of": "2026-11-27 00:00:00",
+      "setup_selected": {
+        "rows": 7,
+        "sha256": "8ddcb50b651ead0718a7a5bb9f3c663bb3fc5296fca7a47886cd382b9579d609"
+      },
+      "stage_counts": {
+        "<blank>": 1,
+        "awaiting_trigger": 9,
+        "confirmed": 1,
+        "inactive": 189,
+        "triggered": 1
+      },
+      "tables": {
+        "conditions": {
+          "rows": 1608,
+          "sha256": "1f5f929bdca2f1b17ea8d92c6bb0da226ad98ae5bf48f5e55e397d48541cf49f"
+        },
+        "episodes": {
+          "rows": 688,
+          "sha256": "e34dadd3ff72313a4ebf8acd3256c95ef1c8d8f44c6f441697e69acbd3d49dac"
+        },
+        "features": {
+          "rows": 31356,
+          "sha256": "b04f37925eb9aacd6dcb75f67aff9d63cf5043c636403c55797fce1724d68b98"
+        },
+        "steps": {
+          "rows": 1005,
+          "sha256": "2ef129671a0bc8aed9d4845a81cc2265d2edbccc0718f00d717a118edae08598"
+        },
+        "stocks": {
+          "rows": 201,
+          "sha256": "31eb546c2cbd8f7d6e4e59fdf7fc27e17fa0d2e589d83209e3cb11259da46de2"
+        }
+      },
+      "through": "invalidation",
+      "triggered": {
+        "rows": 1,
+        "sha256": "dce01ef4b877252e19c905bcbf2a908034c287130c307ed130880d9a8612cda7"
+      },
+      "week_end": "2026-11-27 00:00:00"
+    }
+  }
+}
