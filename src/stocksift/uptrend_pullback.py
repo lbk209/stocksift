@@ -3,43 +3,26 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from math import isclose
+from itertools import chain
+from math import isclose, isfinite
+from numbers import Real
 from typing import TYPE_CHECKING
 
 import pandas as pd
 
-from .technical_profile import STEPS
+from .technical_features import validate_period
+from .technical_result import TechnicalEvaluation
 
 if TYPE_CHECKING:
-    from .technical import TechnicalFeatures
+    from .technical import TechnicalAssessment
 
-
-@dataclass(frozen=True)
-class TechnicalEvaluation:
-    """Point-in-time results and the settings used to calculate them."""
-
-    requested_as_of: pd.Timestamp
-    effective_data_date: pd.Timestamp | None
-    week_end: pd.Timestamp | None
-    through: str
-    config: dict
-    stocks: pd.DataFrame
-    steps: pd.DataFrame
-    conditions: pd.DataFrame
-    episodes: pd.DataFrame
-    features: pd.DataFrame
-
-    @property
-    def profile_label(self) -> str:
-        return self.config["labels"]["profile"]
-
-    @property
-    def intent_label(self) -> str:
-        return self.config["labels"]["intents"][self.config["intent"]]
-
-    @property
-    def through_label(self) -> str:
-        return self.config["labels"]["steps"][self.through]
+STEPS = ("context", "setup", "trigger", "confirmation", "invalidation")
+STAGES = ("inactive", "awaiting_trigger", "triggered", "confirmed", "invalidated", "expired")
+_FEATURE_PARAMETERS = (
+    "trend_period", "recovery_period", "slope_lookback", "rising_lookback", "drawdown_lookback",
+)
+_PERIOD_PARAMETERS = (*_FEATURE_PARAMETERS, "setup_validity_weeks", "confirmation_weeks",
+                      "reporting_weeks")
 
 
 @dataclass(frozen=True)
@@ -70,6 +53,52 @@ _PULLBACK_CONDITIONS = {
         _Condition("trend_break", "ma_distance", maximum="invalidation_distance"),
     ),
 }
+
+
+_REQUIRED_PARAMETERS = set(_PERIOD_PARAMETERS) | {
+    bound
+    for condition in chain(_CONTEXT_CONDITIONS.values(), *_PULLBACK_CONDITIONS.values())
+    for bound in (condition.minimum, condition.maximum)
+    if bound is not None
+}
+
+
+def validate_config(config: dict, context: dict) -> None:
+    parameters = config["parameters"]
+    problems = []
+    if missing := _REQUIRED_PARAMETERS - parameters.keys():
+        problems.append(f"missing required parameters: {', '.join(sorted(missing))}")
+    if unknown := parameters.keys() - _REQUIRED_PARAMETERS:
+        problems.append(f"unknown parameters: {', '.join(sorted(map(str, unknown)))}")
+    if problems:
+        raise ValueError(f"invalid Uptrend Pullback configuration ({', '.join(problems)})")
+
+    for key, value in parameters.items():
+        if key in _PERIOD_PARAMETERS:
+            validate_period(value, key)
+            continue
+        try:
+            if isinstance(value, Real) and not isinstance(value, bool) and isfinite(value):
+                continue
+        except OverflowError:
+            pass
+        raise ValueError(f"{key} must be a finite number")
+    for key in ("min_rising_ratio", "min_drawdown", "max_drawdown"):
+        if not 0 <= parameters[key] <= 1:
+            raise ValueError(f"{key} must be between 0 and 1")
+    for low, high in (("min_drawdown", "max_drawdown"), ("min_distance", "max_distance")):
+        if parameters[low] > parameters[high]:
+            raise ValueError(f"{low} must be less than or equal to {high}")
+
+    conditions = context.get("conditions")
+    if not isinstance(conditions, list) or not conditions or any(
+        not isinstance(key, str) or key not in _CONTEXT_CONDITIONS for key in conditions
+    ):
+        raise ValueError(f"Context {config['context']!r} must list supported trend conditions")
+    active_conditions = set(conditions) | {c.id for group in _PULLBACK_CONDITIONS.values() for c in group}
+    if missing := active_conditions - config["roles"].keys():
+        raise ValueError(f"missing Condition roles: {', '.join(sorted(missing))}")
+
 
 NOT_EVALUATED = "not_evaluated"
 UNKNOWN = "unknown"
@@ -115,8 +144,8 @@ class _Review:
     def _condition(self, condition, reached):
         parameters = self.config["parameters"]
         role = self.config["roles"][condition.id]
-        low = parameters.get(condition.minimum)
-        high = parameters.get(condition.maximum)
+        low = parameters[condition.minimum] if condition.minimum is not None else None
+        high = parameters[condition.maximum] if condition.maximum is not None else None
         value = None
         outcome = NOT_EVALUATED
         if reached and role != "disabled":
@@ -271,11 +300,14 @@ _CONDITION_COLUMNS = [
 ]
 
 
-def evaluate_pullback(
-    history: TechnicalFeatures, config: dict, context: tuple[str, ...], through: str,
-    names: dict[str, str],
+def evaluate(
+    assessment: TechnicalAssessment, config: dict, context: dict, through: str,
+    as_of: str | pd.Timestamp | None,
 ) -> TechnicalEvaluation:
-    criteria = {"context": tuple(_CONTEXT_CONDITIONS[key] for key in context),
+    parameters = config["parameters"]
+    windows = {name: parameters[name] for name in _FEATURE_PARAMETERS}
+    history = assessment.features(as_of=as_of, **windows)
+    criteria = {"context": tuple(_CONTEXT_CONDITIONS[key] for key in context["conditions"]),
                 **_PULLBACK_CONDITIONS}
     scopes = STEPS[:STEPS.index(through) + 1]
     stocks, steps, conditions, episodes = [], [], [], []
@@ -289,7 +321,7 @@ def evaluate_pullback(
             rows, criteria, config, scopes
         )
         episode_fields = asdict(current) if current is not None else {}
-        stocks.append({"ticker": ticker, "ticker_name": names.get(ticker), "stage": stage,
+        stocks.append({"ticker": ticker, "ticker_name": assessment.ticker_names.get(ticker), "stage": stage,
                        "data_date": getattr(review.row, "data_date", None),
                        "current_setup_match": match, "valid_setup_episode": pending,
                        "trigger_event": trigger, **episode_fields})
@@ -315,17 +347,9 @@ def evaluate_pullback(
 
     step_table = pd.DataFrame(steps, columns=["ticker", "step", "eligible", "outcome"])
     condition_table = pd.DataFrame(conditions, columns=_CONDITION_COLUMNS)
-    labels = config["labels"]
-    for table in (stock_table, episode_table):
-        table["stage_label"] = table["stage"].map(labels["stages"])
-        table["end_stage_label"] = table["end_stage"].map(labels["stages"])
-    for table in (step_table, condition_table):
-        table["step_label"] = table["step"].map(labels["steps"])
-        table["outcome_label"] = table["outcome"].map(labels["outcomes"])
-    condition_table["condition_label"] = condition_table["condition"].map(labels["conditions"])
-    condition_table["role_label"] = condition_table["role"].map(labels["roles"])
-
     return TechnicalEvaluation(
         history.requested_as_of, history.effective_data_date, history.week_end, through, config,
         stock_table, step_table, condition_table, episode_table, history.values,
+        price_indicators={"trend_sma": f"Trend SMA {parameters['trend_period']}",
+                          "recovery_sma": f"Recovery SMA {parameters['recovery_period']}"},
     )

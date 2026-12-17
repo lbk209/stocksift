@@ -1,39 +1,4 @@
-id: uptrend_pullback_ma
-context: weekly_ma_uptrend
-intent: buy
-contexts:
-  weekly_ma_uptrend: [trend_slope, trend_consistency]
-
-parameters:
-  trend_period: 20
-  recovery_period: 5
-  slope_lookback: 4
-  rising_lookback: 4
-  drawdown_lookback: 8
-  min_slope: 0.01
-  min_rising_ratio: 0.75
-  min_drawdown: 0.05
-  max_drawdown: 0.15
-  min_distance: -0.02
-  max_distance: 0.03
-  setup_validity_weeks: 4
-  confirmation_weeks: 2
-  invalidation_slope: 0.0
-  invalidation_distance: -0.05
-  reporting_weeks: 4
-
-roles:
-  trend_slope: required
-  trend_consistency: required
-  pullback_drawdown: required
-  trend_proximity: required
-  recovery_crossover: required
-  recovery_persistence: required
-  trend_deterioration: required
-  trend_break: required
-
 labels:
-  profile: Uptrend Pullback MA
   steps:
     context: Context
     setup: Setup
@@ -60,12 +25,62 @@ labels:
     buy: Buy
     sell: Sell
     neutral: Neutral
-  conditions:
-    trend_slope: Trend MA rate of change
-    trend_consistency: Trend MA rising ratio
-    pullback_drawdown: Drawdown from recent highest close
-    trend_proximity: Signed distance from trend MA
-    recovery_crossover: Upward close crossover of recovery MA
-    recovery_persistence: Consecutive closes above recovery MA
-    trend_deterioration: Trend MA rate of change at or below invalidation threshold
-    trend_break: Close at or below invalidation distance
+
+contexts:
+  weekly_ma_uptrend:
+    conditions: [trend_slope, trend_consistency]
+
+profiles:
+  uptrend_pullback_ma:
+    label: Uptrend Pullback MA
+    implementation: uptrend_pullback
+    context: weekly_ma_uptrend
+    intent: buy
+
+    parameters:
+      # Feature windows in completed weeks.
+      trend_period: 20          # SMA of closes for the broader trend.
+      recovery_period: 5        # SMA of closes used for the recovery crossover and streak.
+      slope_lookback: 4         # Weeks between the trend SMA endpoints for its rate of change.
+      rising_lookback: 4        # Weekly trend SMA changes counted in the rising fraction.
+      drawdown_lookback: 8      # Window for the highest close in the drawdown calculation.
+
+      # Context bounds. Ratios are decimal fractions (0.01 is 1%).
+      min_slope: 0.01           # Minimum trend SMA rate of change over slope_lookback.
+      min_rising_ratio: 0.75    # Minimum fraction of positive trend SMA changes.
+
+      # Setup bounds. Drawdown is positive below the recent high. Distance is close / trend SMA - 1.
+      min_drawdown: 0.05
+      max_drawdown: 0.15
+      min_distance: -0.02
+      max_distance: 0.03
+
+      # Episode timing in weeks.
+      setup_validity_weeks: 4   # Last eligible Trigger week after the most recent Setup.
+      confirmation_weeks: 2     # Consecutive closes above the recovery SMA, counting Trigger week.
+      reporting_weeks: 4        # Additional weeks the episode can be reported after the Trigger week.
+
+      # Invalidation when an applicable Feature is at or below its bound.
+      invalidation_slope: 0.0      # Trend SMA rate of change, as a decimal fraction.
+      invalidation_distance: -0.05 # Signed distance from trend SMA, as a decimal fraction.
+
+    roles:
+      trend_slope: required
+      trend_consistency: required
+      pullback_drawdown: required
+      trend_proximity: required
+      recovery_crossover: required
+      recovery_persistence: required
+      trend_deterioration: required
+      trend_break: required
+
+    labels:
+      conditions:
+        trend_slope: Trend MA rate of change
+        trend_consistency: Trend MA rising ratio
+        pullback_drawdown: Drawdown from recent highest close
+        trend_proximity: Signed distance from trend MA
+        recovery_crossover: Upward close crossover of recovery MA
+        recovery_persistence: Consecutive closes above recovery MA
+        trend_deterioration: Trend MA rate of change at or below invalidation threshold
+        trend_break: Close at or below invalidation distance
